@@ -30,6 +30,9 @@ if (post === null || typeof post !== "object" || Array.isArray(post)) {
 if (typeof post.url !== "string" || post.url.length === 0) {
   throw new Error("POST.json must name the post in a non-empty string url");
 }
+if (!/^https:\/\//.test(post.url)) {
+  throw new Error("POST.json url must be an https address");
+}
 
 // Clear only the contents of the output directory, never the directory.
 mkdirSync(outputDir, { recursive: true });
@@ -38,4 +41,12 @@ for (const entry of readdirSync(outputDir)) {
 }
 
 writeFileSync(targetPath, raw);
+
+// Verify the handoff landed byte for byte — a truncated or altered copy
+// would point the house at a post that does not exist.
+const written = readFileSync(targetPath);
+if (!written.equals(raw)) {
+  throw new Error("output POST.json does not match the source byte for byte");
+}
+
 console.log(`handed in ${post.url}`);
